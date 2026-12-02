@@ -4,10 +4,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Controlador {
-    private final TuModelo modelo;
+    private final TablaHash modelo;
     private final Vista vista;
 
-    public Controlador(TuModelo modelo, Vista vista) {
+    public Controlador(TablaHash modelo, Vista vista) {
         this.modelo = modelo;
         this.vista = vista;
         registrarEventos();
