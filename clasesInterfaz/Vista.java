@@ -24,7 +24,7 @@ public class Vista extends JFrame {
         ((JPanel) getContentPane()).setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
         // Panel central: Tabla de productos
-        String[] columnas = {"Nombre", "Precio", "Stock"};
+        String[] columnas = { "Nombre", "Categoría", "Precio" };
         modeloTabla = new DefaultTableModel(columnas, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -80,31 +80,32 @@ public class Vista extends JFrame {
 
     public Object[] obtenerFilaSeleccionada() {
         int fila = tabla.getSelectedRow();
-        if (fila == -1) return null;
-        return new Object[]{
-            modeloTabla.getValueAt(fila, 0),
-            modeloTabla.getValueAt(fila, 1),
-            modeloTabla.getValueAt(fila, 2)
+        if (fila == -1)
+            return null;
+        return new Object[] {
+                modeloTabla.getValueAt(fila, 0),
+                modeloTabla.getValueAt(fila, 1),
+                modeloTabla.getValueAt(fila, 2)
         };
     }
 
-    public String[] pedirDatosProducto(String titulo, String nombreIni, String precioIni, String stockIni) {
+    public String[] pedirDatosProducto(String titulo, String nombreIni, String categoriaIni, String atributoIni) {
         JTextField txtNombre = new JTextField(nombreIni);
-        JTextField txtPrecio = new JTextField(precioIni);
-        JTextField txtStock = new JTextField(stockIni);
+        JTextField txtCategoria = new JTextField(categoriaIni);
+        JTextField txtAtributo = new JTextField(atributoIni);
 
         Object[] campos = {
-            "Nombre:", txtNombre,
-            "Precio:", txtPrecio,
-            "Stock:", txtStock
+                "Nombre:", txtNombre,
+                "Categoría:", txtCategoria,
+                "Precio:", txtAtributo
         };
 
         int opcion = JOptionPane.showConfirmDialog(this, campos, titulo, JOptionPane.OK_CANCEL_OPTION);
         if (opcion == JOptionPane.OK_OPTION) {
-            return new String[]{
-                txtNombre.getText().trim(),
-                txtPrecio.getText().trim(),
-                txtStock.getText().trim()
+            return new String[] {
+                    txtNombre.getText().trim(),
+                    txtCategoria.getText().trim(),
+                    txtAtributo.getText().trim()
             };
         }
         return null;
@@ -119,13 +120,28 @@ public class Vista extends JFrame {
     }
 
     public boolean confirmar(String mensaje) {
-        return JOptionPane.showConfirmDialog(this, mensaje, "Confirmar", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION;
+        return JOptionPane.showConfirmDialog(this, mensaje, "Confirmar",
+                JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION;
     }
 
     // Getters de los botones para asignar eventos desde el Controlador
-    public JButton getBtnAgregar() { return btnAgregar; }
-    public JButton getBtnBuscar() { return btnBuscar; }
-    public JButton getBtnVerTodos() { return btnVerTodos; }
-    public JButton getBtnEditar() { return btnEditar; }
-    public JButton getBtnEliminar() { return btnEliminar; }
+    public JButton getBtnAgregar() {
+        return btnAgregar;
+    }
+
+    public JButton getBtnBuscar() {
+        return btnBuscar;
+    }
+
+    public JButton getBtnVerTodos() {
+        return btnVerTodos;
+    }
+
+    public JButton getBtnEditar() {
+        return btnEditar;
+    }
+
+    public JButton getBtnEliminar() {
+        return btnEliminar;
+    }
 }

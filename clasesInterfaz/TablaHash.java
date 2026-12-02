@@ -1,7 +1,7 @@
 package clasesInterfaz;
-import Modelos.Nodo;
-import Modelos.PrimoUtil;
-import Modelos.Producto;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class TablaHash {
 
@@ -28,13 +28,14 @@ public class TablaHash {
   }
 
   public boolean insertar(Producto p) {
-    if (p == null || p.id == null) return false;
-    int idx = funcionHash(p.id);
+    if (p == null || p.getNombre() == null || p.getNombre().isEmpty())
+      return false;
+    int idx = funcionHash(p.getNombre());
     Nodo actual = tabla[idx];
 
     // Si ya existe la clave, no duplicamos como nuevo registro
     while (actual != null) {
-      if (actual.data.id.equals(p.id)) {
+      if (actual.data.getNombre().equals(p.getNombre())) {
         return false;
       }
       actual = actual.siguiente;
@@ -50,44 +51,59 @@ public class TablaHash {
     return true;
   }
 
-  public Producto buscar(String id) {
-    int idx = funcionHash(id);
+  public Producto buscar(String nombre) {
+    if (nombre == null || nombre.isEmpty())
+      return null;
+    int idx = funcionHash(nombre);
     Nodo actual = tabla[idx];
     while (actual != null) {
-      if (actual.data.id.equals(id)) {
-        return actual.data;
+      if (actual.getData().getNombre().equals(nombre)) {
+        return actual.getData();
       }
-      actual = actual.siguiente;
+      actual = actual.getSiguiente();
     }
     return null;
   }
 
-  public boolean actualizar(String id, String nombre, String categoria, double atributo) {
-    Producto p = buscar(id);
-    if (p == null) return false;
-    p.nombre = nombre;
-    p.categoria = categoria;
-    p.atributo = atributo;
-    return true;
+  public boolean actualizar(String nombre, String nombreNuevo, String categoria, double atributo) {
+    if (nombre == null || nombreNuevo == null || nombreNuevo.isEmpty())
+      return false;
+    Producto p = buscar(nombre);
+    if (p == null)
+      return false;
+
+    if (nombre.equals(nombreNuevo)) {
+      p.setCategoria(categoria);
+      p.setAtributo(atributo);
+      return true;
+    }
+
+    // Si cambia el nombre (la clave hash), reubicamos el producto para mantener el índice válido
+    if (buscar(nombreNuevo) != null)
+      return false;
+    eliminar(nombre);
+    return insertar(new Producto(nombreNuevo, categoria, atributo));
   }
 
-  public boolean eliminar(String id) {
-    int idx = funcionHash(id);
+  public boolean eliminar(String nombre) {
+    if (nombre == null || nombre.isEmpty())
+      return false;
+    int idx = funcionHash(nombre);
     Nodo actual = tabla[idx];
     Nodo anterior = null;
 
     while (actual != null) {
-      if (actual.data.id.equals(id)) {
+      if (actual.getData().getNombre().equals(nombre)) {
         if (anterior == null) {
-          tabla[idx] = actual.siguiente;
+          tabla[idx] = actual.getSiguiente();
         } else {
-          anterior.siguiente = actual.siguiente;
+          anterior.setSiguiente(actual.getSiguiente());
         }
         tamano--;
         return true;
       }
       anterior = actual;
-      actual = actual.siguiente;
+      actual = actual.getSiguiente();
     }
     return false;
   }
@@ -106,5 +122,17 @@ public class TablaHash {
 
   public int getTamano() {
     return tamano;
+  }
+
+  public List<Producto> obtenerTodos() {
+    List<Producto> listaP = new ArrayList<>();
+    for (Nodo nodoAct : tabla) {
+      Nodo actual = nodoAct;
+      while (actual != null) {
+        listaP.add(actual.getData());
+        actual = actual.getSiguiente();
+      }
+    }
+    return listaP;
   }
 }

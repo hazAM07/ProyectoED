@@ -22,13 +22,13 @@ public class Controlador {
         vista.getBtnEliminar().addActionListener(e -> eliminar());
     }
 
-    private void cargarTabla(List<TuProducto> lista) {
+    private void cargarTabla(List<Producto> lista) {
         List<Object[]> filas = new ArrayList<>();
-        for (TuProducto p : lista) {
-            filas.add(new Object[]{
-                p.getNombre(),
-                p.getPrecio(),
-                p.getStock()
+        for (Producto p : lista) {
+            filas.add(new Object[] {
+                    p.getNombre(),
+                    p.getCategoria(),
+                    p.getAtributo()
             });
         }
         vista.actualizarTabla(filas);
@@ -36,33 +36,50 @@ public class Controlador {
 
     private void agregar() {
         String[] datos = vista.pedirDatosProducto("Agregar producto", "", "", "");
-        if (datos == null) return;
+        if (datos == null)
+            return;
 
         try {
             String nombre = datos[0];
-            double precio = Double.parseDouble(datos[1]);
-            int stock = Integer.parseInt(datos[2]);
+            String categoria = datos[1];
+            double atributo = Double.parseDouble(datos[2]);
 
-            if (nombre.isEmpty() || precio < 0 || stock < 0) {
+            if (nombre.isEmpty() || categoria.isEmpty() || atributo < 0) {
                 vista.mostrarMensaje("Verifica que los datos sean válidos.");
                 return;
             }
 
             // Conecta aquí con el método de inserción de tu modelo
-            modelo.agregar(new TuProducto(nombre, precio, stock));
+            boolean insertado = modelo.insertar(new Producto(nombre, categoria, atributo));
+            if (!insertado) {
+                vista.mostrarMensaje("Ya existe un producto con ese nombre.");
+                return;
+            }
             cargarTabla(modelo.obtenerTodos());
         } catch (NumberFormatException ex) {
-            vista.mostrarMensaje("Precio y stock deben ser valores numéricos.");
+            vista.mostrarMensaje("El precio debe ser un valor numérico.");
         }
     }
 
     private void buscar() {
         String filtro = vista.pedirTexto("Nombre del producto a buscar:");
-        if (filtro != null) {
-            // Conecta aquí con el método de búsqueda de tu modelo
-            List<TuProducto> resultados = modelo.buscar(filtro.trim());
-            cargarTabla(resultados);
+        if (filtro == null) {
+            return;
         }
+        String clave = filtro.trim();
+        if (clave.isEmpty()) {
+            cargarTabla(modelo.obtenerTodos());
+            return;
+        }
+        // Conecta aquí con el método de búsqueda de tu modelo
+        Producto encontrado = modelo.buscar(clave);
+        List<Producto> resultados = new ArrayList<>();
+        if (encontrado != null) {
+            resultados.add(encontrado);
+        } else {
+            vista.mostrarMensaje("No se encontró ningún producto con ese nombre.");
+        }
+        cargarTabla(resultados);
     }
 
     private void editar() {
@@ -77,25 +94,29 @@ public class Controlador {
                 "Editar producto",
                 nombreActual,
                 seleccion[1].toString(),
-                seleccion[2].toString()
-        );
-        if (nuevosDatos == null) return;
+                seleccion[2].toString());
+        if (nuevosDatos == null)
+            return;
 
         try {
             String nuevoNombre = nuevosDatos[0];
-            double nuevoPrecio = Double.parseDouble(nuevosDatos[1]);
-            int nuevoStock = Integer.parseInt(nuevosDatos[2]);
+            String nuevaCategoria = nuevosDatos[1];
+            double nuevoAtributo = Double.parseDouble(nuevosDatos[2]);
 
-            if (nuevoNombre.isEmpty() || nuevoPrecio < 0 || nuevoStock < 0) {
+            if (nuevoNombre.isEmpty() || nuevaCategoria.isEmpty() || nuevoAtributo < 0) {
                 vista.mostrarMensaje("Verifica que los datos sean válidos.");
                 return;
             }
 
             // Conecta aquí con la actualización en tu modelo
-            modelo.editar(nombreActual, nuevoNombre, nuevoPrecio, nuevoStock);
+            boolean actualizado = modelo.actualizar(nombreActual, nuevoNombre, nuevaCategoria, nuevoAtributo);
+            if (!actualizado) {
+                vista.mostrarMensaje("No se pudo actualizar (verifica que el nuevo nombre no esté duplicado).");
+                return;
+            }
             cargarTabla(modelo.obtenerTodos());
         } catch (NumberFormatException ex) {
-            vista.mostrarMensaje("Precio y stock deben ser valores numéricos.");
+            vista.mostrarMensaje("El precio debe ser un valor numérico.");
         }
     }
 
