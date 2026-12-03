@@ -135,4 +135,43 @@ public class TablaHash {
     }
     return listaP;
   }
+
+  public String obtenerEstadoTabla() {
+    int ocupados = 0;
+    for (Nodo nodo : tabla) {
+      if (nodo != null) {
+        ocupados++;
+      }
+    }
+
+    StringBuilder sb = new StringBuilder();
+    sb.append("=== ESTADO DE LA TABLA HASH ===\n");
+    sb.append(String.format(
+        "Capacidad: %d cubículos | Elementos: %d | Factor de carga: %.2f%% | Colisiones: %d%n",
+        capacidad, tamano, factorCarga() * 100.0, colisiones));
+    sb.append(String.format(
+        "Cubículos ocupados: %d | Cubículos vacíos: %d%n",
+        ocupados, capacidad - ocupados));
+    sb.append("------------------------------------------------------------\n");
+
+    for (int i = 0; i < capacidad; i++) {
+      sb.append(String.format("[%02d] -> ", i));
+      Nodo actual = tabla[i];
+      if (actual == null) {
+        sb.append("(vacío)");
+      } else {
+        while (actual != null) {
+          Producto p = actual.getData();
+          sb.append(String.format("[%s | %s | $%.2f]", p.getNombre(), p.getCategoria(), p.getAtributo()));
+          actual = actual.getSiguiente();
+          if (actual != null) {
+            sb.append(" -> ");
+          }
+        }
+        sb.append(" -> null");
+      }
+      sb.append('\n');
+    }
+    return sb.toString();
+  }
 }

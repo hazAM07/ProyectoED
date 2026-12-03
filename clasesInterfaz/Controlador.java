@@ -1,5 +1,11 @@
 package clasesInterfaz;
 
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -11,15 +17,22 @@ public class Controlador {
         this.modelo = modelo;
         this.vista = vista;
         registrarEventos();
-        cargarTabla(modelo.obtenerTodos()); // <-- Usa tu método que devuelve la lista completa
+        refrescarVista();
     }
 
     private void registrarEventos() {
         vista.getBtnAgregar().addActionListener(e -> agregar());
         vista.getBtnBuscar().addActionListener(e -> buscar());
-        vista.getBtnVerTodos().addActionListener(e -> cargarTabla(modelo.obtenerTodos()));
+        vista.getBtnVerTodos().addActionListener(e -> refrescarVista());
         vista.getBtnEditar().addActionListener(e -> editar());
         vista.getBtnEliminar().addActionListener(e -> eliminar());
+        vista.getBtnCargarArchivo().addActionListener(e -> cargarDesdeArchivo());
+        vista.getBtnGuardarArchivo().addActionListener(e -> guardarEnArchivo());
+    }
+
+    private void refrescarVista() {
+        cargarTabla(modelo.obtenerTodos());
+        vista.actualizarEstadoHash(modelo.obtenerEstadoTabla());
     }
 
     private void cargarTabla(List<Producto> lista) {
@@ -55,7 +68,7 @@ public class Controlador {
                 vista.mostrarMensaje("Ya existe un producto con ese nombre.");
                 return;
             }
-            cargarTabla(modelo.obtenerTodos());
+            refrescarVista();
         } catch (NumberFormatException ex) {
             vista.mostrarMensaje("El precio debe ser un valor numérico.");
         }
@@ -114,7 +127,7 @@ public class Controlador {
                 vista.mostrarMensaje("No se pudo actualizar (verifica que el nuevo nombre no esté duplicado).");
                 return;
             }
-            cargarTabla(modelo.obtenerTodos());
+            refrescarVista();
         } catch (NumberFormatException ex) {
             vista.mostrarMensaje("El precio debe ser un valor numérico.");
         }
@@ -131,7 +144,130 @@ public class Controlador {
         if (vista.confirmar("¿Eliminar \"" + nombre + "\"?")) {
             // Conecta aquí con el método de eliminación de tu modelo
             modelo.eliminar(nombre);
-            cargarTabla(modelo.obtenerTodos());
+            refrescarVista();
+        }
+    }
+
+    private void cargarDesdeArchivo() {
+        File archivo = vista.seleccionarArchivo();
+        if (archivo == null) {
+            return;
+        }
+
+        int insertados = 0;
+        int duplicados = 0;
+        int invalidos = 0;
+        boolean primeraLineaNoVacia = true;
+
+        try (BufferedReader lector = Files.newBufferedReader(archivo.toPath(), StandardCharsets.UTF_8)) {
+            String linea;
+            while ((linea = lector.readLine()) != null) {
+                String limpia = linea.replace("\uFEFF", "").trim();
+                if (limpia.isEmpty() || limpia.startsWith("#") || limpia.startsWith("//")) {
+                    continue;
+                }
+
+                String[] partes = dividirLinea(limpia);
+                if (partes == null || partes.length != 3) {
+                    if (primeraLineaNoVacia) {
+                        primeraLineaNoVacia = false;
+                    }
+                    invalidos++;
+                    continue;
+                }
+
+                String nombre = partes[0].trim();
+                String categoria = partes[1].trim();
+                String precioTexto = partes[2].trim();
+
+                if (primeraLineaNoVacia) {
+                    primeraLineaNoVacia = false;
+                    if (esEncabezado(nombre, precioTexto)) {
+                        continue;
+                    }
+                }
+
+                try {
+                    double precio = Double.parseDouble(precioTexto);
+                    if (nombre.isEmpty() || categoria.isEmpty()
+                            || Double.isNaN(precio) || Double.isInfinite(precio) || precio < 0) {
+                        invalidos++;
+                        continue;
+                    }
+
+                    if (modelo.insertar(new Producto(nombre, categoria, precio))) {
+                        insertados++;
+                    } else {
+                        duplicados++;
+                    }
+                } catch (NumberFormatException ex) {
+                    invalidos++;
+                }
+            }
+        } catch (IOException ex) {
+            vista.mostrarMensaje("Error al leer el archivo: " + ex.getMessage());
+            return;
+        }
+
+        refrescarVista();
+        vista.mostrarMensaje(String.format(
+                "Carga finalizada.%nInsertados: %d%nDuplicados omitidos: %d%nLíneas inválidas: %d",
+                insertados, duplicados, invalidos));
+    }
+
+    private void guardarEnArchivo() {
+        List<Producto> productos = modelo.obtenerTodos();
+        if (productos.isEmpty()) {
+            vista.mostrarMensaje("No hay productos para guardar.");
+            return;
+        }
+
+        File archivo = vista.seleccionarArchivoGuardar();
+        if (archivo == null) {
+            return;
+        }
+
+        try (BufferedWriter escritor = Files.newBufferedWriter(archivo.toPath(), StandardCharsets.UTF_8)) {
+            escritor.write("nombre,categoria,precio");
+            escritor.newLine();
+            for (Producto p : productos) {
+                escritor.write(p.getNombre() + "," + p.getCategoria() + "," + p.getAtributo());
+                escritor.newLine();
+            }
+        } catch (IOException ex) {
+            vista.mostrarMensaje("Error al guardar el archivo: " + ex.getMessage());
+            return;
+        }
+
+        vista.mostrarMensaje(String.format(
+                "Se guardaron %d productos en:%n%s",
+                productos.size(), archivo.getAbsolutePath()));
+    }
+
+    private String[] dividirLinea(String linea) {
+        if (linea.contains("\t")) {
+            return linea.split("\t", -1);
+        }
+        if (linea.contains("|")) {
+            return linea.split("\\|", -1);
+        }
+        if (linea.contains(";")) {
+            return linea.split(";", -1);
+        }
+        if (linea.contains(",")) {
+            return linea.split(",", -1);
+        }
+        return null;
+    }
+
+    private boolean esEncabezado(String nombre, String precioTexto) {
+        try {
+            Double.parseDouble(precioTexto);
+            return false;
+        } catch (NumberFormatException ex) {
+            String n = nombre.toLowerCase();
+            String p = precioTexto.toLowerCase();
+            return n.equals("nombre") || p.equals("precio") || p.equals("atributo");
         }
     }
 }

@@ -1,29 +1,35 @@
 package clasesInterfaz;
 
 import javax.swing.*;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.io.File;
 import java.util.List;
 
 public class Vista extends JFrame {
     private final DefaultTableModel modeloTabla;
     private final JTable tabla;
+    private final JTextArea txtEstadoHash;
 
     private final JButton btnAgregar;
     private final JButton btnBuscar;
     private final JButton btnVerTodos;
     private final JButton btnEditar;
     private final JButton btnEliminar;
+    private final JButton btnCargarArchivo;
+    private final JButton btnGuardarArchivo;
 
     public Vista() {
         setTitle("Inventario");
-        setSize(750, 450);
+        setSize(900, 620);
+        setMinimumSize(new Dimension(700, 500));
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout(10, 10));
         ((JPanel) getContentPane()).setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        // Panel central: Tabla de productos
+        // Panel superior: Tabla de productos
         String[] columnas = { "Nombre", "Categoría", "Precio" };
         modeloTabla = new DefaultTableModel(columnas, 0) {
             @Override
@@ -35,18 +41,36 @@ public class Vista extends JFrame {
         tabla = new JTable(modeloTabla);
         tabla.setRowHeight(25);
         tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        add(new JScrollPane(tabla), BorderLayout.CENTER);
+        JScrollPane scrollTabla = new JScrollPane(tabla);
+        scrollTabla.setBorder(BorderFactory.createTitledBorder("Productos"));
+
+        // Panel inferior: Cuadro de texto con el estado de la tabla hash
+        txtEstadoHash = new JTextArea();
+        txtEstadoHash.setEditable(false);
+        txtEstadoHash.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        txtEstadoHash.setMargin(new Insets(6, 8, 6, 8));
+        JScrollPane scrollEstado = new JScrollPane(txtEstadoHash);
+        scrollEstado.setBorder(BorderFactory.createTitledBorder("Estado de la Tabla Hash"));
+
+        JSplitPane panelCentral = new JSplitPane(JSplitPane.VERTICAL_SPLIT, scrollTabla, scrollEstado);
+        panelCentral.setResizeWeight(0.5);
+        panelCentral.setDividerLocation(250);
+        add(panelCentral, BorderLayout.CENTER);
 
         // Barra de herramientas lateral derecha
         JPanel barraDerecha = new JPanel();
         barraDerecha.setLayout(new BoxLayout(barraDerecha, BoxLayout.Y_AXIS));
-        barraDerecha.setPreferredSize(new Dimension(160, 0));
+        barraDerecha.setPreferredSize(new Dimension(170, 0));
 
         btnAgregar = crearBoton("Agregar");
         btnBuscar = crearBoton("Buscar");
         btnVerTodos = crearBoton("Ver todos");
         btnEditar = crearBoton("Editar");
         btnEliminar = crearBoton("Eliminar");
+        btnCargarArchivo = crearBoton("Cargar archivo");
+        btnCargarArchivo.setToolTipText("Formato por línea: nombre,categoria,precio (CSV o TXT)");
+        btnGuardarArchivo = crearBoton("Guardar archivo");
+        btnGuardarArchivo.setToolTipText("Guarda los productos actuales en un archivo CSV o TXT");
 
         barraDerecha.add(btnAgregar);
         barraDerecha.add(Box.createVerticalStrut(8));
@@ -57,6 +81,10 @@ public class Vista extends JFrame {
         barraDerecha.add(btnEditar);
         barraDerecha.add(Box.createVerticalStrut(8));
         barraDerecha.add(btnEliminar);
+        barraDerecha.add(Box.createVerticalStrut(20));
+        barraDerecha.add(btnCargarArchivo);
+        barraDerecha.add(Box.createVerticalStrut(8));
+        barraDerecha.add(btnGuardarArchivo);
 
         add(barraDerecha, BorderLayout.EAST);
     }
@@ -76,6 +104,41 @@ public class Vista extends JFrame {
         for (Object[] fila : filas) {
             modeloTabla.addRow(fila);
         }
+    }
+
+    public void actualizarEstadoHash(String estado) {
+        txtEstadoHash.setText(estado);
+        txtEstadoHash.setCaretPosition(0);
+    }
+
+    public File seleccionarArchivo() {
+        JFileChooser chooser = new JFileChooser(new File("."));
+        chooser.setDialogTitle("Seleccionar archivo de productos (nombre,categoria,precio)");
+        chooser.setFileFilter(new FileNameExtensionFilter("Archivos de texto y CSV (*.txt, *.csv)", "txt", "csv"));
+        chooser.setAcceptAllFileFilterUsed(true);
+        if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+            return chooser.getSelectedFile();
+        }
+        return null;
+    }
+
+    public File seleccionarArchivoGuardar() {
+        JFileChooser chooser = new JFileChooser(new File("."));
+        chooser.setDialogTitle("Guardar productos en archivo (nombre,categoria,precio)");
+        chooser.setFileFilter(new FileNameExtensionFilter("Archivos de texto y CSV (*.txt, *.csv)", "txt", "csv"));
+        chooser.setAcceptAllFileFilterUsed(true);
+        chooser.setSelectedFile(new File("productos.csv"));
+        if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
+            File archivo = chooser.getSelectedFile();
+            if (!archivo.getName().contains(".")) {
+                archivo = new File(archivo.getParentFile(), archivo.getName() + ".csv");
+            }
+            if (archivo.exists() && !confirmar("El archivo \"" + archivo.getName() + "\" ya existe. ¿Deseas sobrescribirlo?")) {
+                return null;
+            }
+            return archivo;
+        }
+        return null;
     }
 
     public Object[] obtenerFilaSeleccionada() {
@@ -143,5 +206,13 @@ public class Vista extends JFrame {
 
     public JButton getBtnEliminar() {
         return btnEliminar;
+    }
+
+    public JButton getBtnCargarArchivo() {
+        return btnCargarArchivo;
+    }
+
+    public JButton getBtnGuardarArchivo() {
+        return btnGuardarArchivo;
     }
 }
